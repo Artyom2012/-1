@@ -1,5 +1,5 @@
 name: APK
-on: workflow_dispatch
+on: [push, workflow_dispatch]
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -14,9 +14,97 @@ jobs:
           java-version: 21
       - name: Build APK
         run: |
-          unzip -o '*.zip
           mkdir www
-          cp index.html manifest.json sw.js *.png www/
+          cat > www/index.html <<'KONEC'
+          <!doctype html>
+          <html lang="ru">
+          <head>
+          <meta charset="utf-8">
+          <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+          <title>Трекер привычек</title>
+          <meta name="claude:search" content="Трекер привычек для телефона: вода, спорт и накопления. Нажимаете плюс, видите прогресс за сегодня и за последние семь дней.">
+          <style>
+          :root{--bg:#eef4f3;--card:#fff;--ink:#14302e;--mute:#5b7370;--w:#1976c5;--s:#d2542c;--r:#6a4bb5;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+          @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1c1b;--card:#1a2c2a;--ink:#e8f3f1;--mute:#99b3af;--w:#5bb2f5;--s:#ff8a62;--r:#ad91f5;color-scheme:dark}}
+          :root[data-theme="dark"]{--bg:#0f1c1b;--card:#1a2c2a;--ink:#e8f3f1;--mute:#99b3af;--w:#5bb2f5;--s:#ff8a62;--r:#ad91f5;color-scheme:dark}
+          *{box-sizing:border-box}
+          body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,sans-serif}
+          main{max-width:430px;margin:auto;padding:20px 16px}
+          h1{margin:0;font-size:1.6rem}p{margin:4px 0 16px;color:var(--mute)}
+          section{background:var(--card);border-radius:18px;padding:16px;margin-bottom:12px}
+          h2{margin:0;font-size:1.1rem;display:flex;justify-content:space-between}
+          h2 span{color:var(--c)}
+          .bar{height:12px;border-radius:6px;background:var(--bg);margin:12px 0;overflow:hidden}
+          .bar i{display:block;height:100%;background:var(--c)}
+          .row{display:flex;gap:8px}
+          button{font:inherit;font-weight:600;border:2px solid var(--c);border-radius:12px;min-height:48px;cursor:pointer}
+          .add{flex:1;background:var(--c);color:var(--card)}
+          .sub{width:64px;background:none;color:var(--c)}
+          .week{display:flex;justify-content:space-between;margin-top:12px;font-size:.75rem;color:var(--mute);text-align:center}
+          .week b{display:block;width:24px;height:24px;border-radius:50%;border:2px solid var(--c);margin-bottom:2px}
+          .week .on{background:var(--c)}
+          :root:root:root{--bg:#0e5233;--card:#0e4a2f;--ink:#fff;--mute:#e3f6ea;--w:#b5e3ff;--s:#ffd2c0;--r:#ffec9e;color-scheme:dark}
+          html{background:#0e5233}
+          body{min-height:100vh;background:radial-gradient(circle at 10% 15%,#4fcf7f 0,transparent 40%),radial-gradient(circle at 95% 50%,#1fa56b 0,transparent 45%),radial-gradient(circle at 20% 90%,#7bbf3a 0,transparent 40%),#0e5233;background-attachment:fixed}
+          section{background:rgba(5,45,27,.35);border:1px solid rgba(255,255,255,.3);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+          .bar{background:rgba(255,255,255,.2)}
+          </style>
+          <meta name="theme-color" content="#0e5233">
+          </head>
+          <body>
+          <main>
+          <h1>Привычки на сегодня</h1>
+          <p id="date"></p>
+          <div id="list"></div>
+          <section id="month" style="--c:var(--w)"></section>
+          </main>
+          <script>
+          const H=[{id:'water',name:'Вода',goal:8,step:1,unit:'стаканов',c:'--w'},
+          {id:'sport',name:'Спорт',goal:30,step:10,unit:'минут',c:'--s'},
+          {id:'save',name:'Накопления',goal:100,step:50,unit:'грн',c:'--r'}];
+          let data={};
+          try{data=JSON.parse(localStorage.getItem('habits'))||{}}catch(e){}
+          const day=n=>{const d=new Date();d.setDate(d.getDate()-n);return d};
+          const key=d=>d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();
+          const get=(d,id)=>(data[key(d)]||{})[id]||0;
+          let off=0;
+          function summary(){
+           const now=new Date(),m=new Date(now.getFullYear(),now.getMonth()-off,1);
+           const last=new Date(m.getFullYear(),m.getMonth()+1,0).getDate(),days=off?last:now.getDate();
+           const rows=H.map(h=>{let sum=0,done=0;
+            for(let i=1;i<=days;i++){const v=get(new Date(m.getFullYear(),m.getMonth(),i),h.id);sum+=v;if(v>=h.goal)done++}
+            return `<p><b>${h.name}:</b> ${sum} ${h.unit}, цель выполнена в ${done} из ${days} дн.</p>`}).join('');
+           const end=!off&&days>=last-2;
+           const box=document.getElementById('month'),list=document.getElementById('list');
+           if(end)list.before(box);else list.after(box);
+           box.innerHTML=`<h2>Итоги: ${m.toLocaleDateString('ru-RU',{month:'long'})}</h2>${end?'<p>Месяц заканчивается, вот что получилось.</p>':''}${rows}<div class="row"><button class="add" id="other">${off?'Текущий месяц':'Прошлый месяц'}</button></div>`;
+           document.getElementById('other').onclick=()=>{off=off?0:1;summary()};
+          }
+          function render(){
+           summary();
+           document.getElementById('date').textContent=new Date().toLocaleDateString('ru-RU',{weekday:'long',day:'numeric',month:'long'});
+           document.getElementById('list').innerHTML=H.map(h=>{
+            const v=get(day(0),h.id);
+            const week=[6,5,4,3,2,1,0].map(n=>`<div><b class="${get(day(n),h.id)>=h.goal?'on':''}"></b>${day(n).toLocaleDateString('ru-RU',{weekday:'short'})}</div>`).join('');
+            return `<section style="--c:var(${h.c})"><h2>${h.name}<span>${v} из ${h.goal} ${h.unit}</span></h2>
+            <div class="bar"><i style="width:${Math.min(100,v/h.goal*100)}%"></i></div>
+            <div class="row"><button class="sub" data-id="${h.id}" data-n="${-h.step}" aria-label="Убрать: ${h.name}">−${h.step}</button><button class="add" data-id="${h.id}" data-n="${h.step}" aria-label="Добавить: ${h.name}">+${h.step}</button></div>
+            <div class="week">${week}</div></section>`}).join('');
+          }
+          document.getElementById('list').onclick=e=>{
+           const b=e.target.closest('button');if(!b)return;
+           const k=key(day(0)),id=b.dataset.id;
+           data[k]=data[k]||{};
+           data[k][id]=Math.max(0,(data[k][id]||0)+Number(b.dataset.n));
+           try{localStorage.setItem('habits',JSON.stringify(data))}catch(e){}
+           render();
+          };
+          document.addEventListener('visibilitychange',render);
+          render();
+          </script>
+          </body>
+          </html>
+          KONEC
           npm init -y
           npm install @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
           npx cap init "Привычки" com.example.treker --web-dir=www
