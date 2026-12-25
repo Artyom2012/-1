@@ -14,6 +14,7 @@ jobs:
           java-version: 21
       - name: Build APK
         run: |
+          unzip -o '*.zip
           mkdir www
           cp index.html manifest.json sw.js *.png www/
           npm init -y
